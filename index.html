@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foodie — Working Version</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--p:#e23744;--p2:#ff7a45;--bg:#faf7f5;--tx:#1f1f24;--mut:#777;--card:#fff;--mb:#e9efe3;--bk:#f6f3ea;--rdc:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#16161a;--tx:#f1f1f3;--mut:#a0a0aa;--card:#23232a;--mb:#1b211d;--bk:#272c28;--rdc:#3b4048}}
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:var(--bg);color:var(--tx)}
+header{background:linear-gradient(90deg,var(--p),var(--p2));color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:1000;box-shadow:0 2px 12px #0003;gap:8px;flex-wrap:wrap}
+header h1{margin:0;font-size:22px;cursor:pointer;letter-spacing:.5px}header button{background:#fff;color:var(--p);margin-left:6px;font-weight:600}
+.hi{font-size:14px}.role{background:#0003;border-radius:6px;padding:2px 7px;margin-left:4px;text-transform:capitalize}
+button{cursor:pointer;border:0;border-radius:999px;padding:8px 16px;background:var(--p);color:#fff;font-size:14px;transition:.15s}button:hover{filter:brightness(1.08)}button:disabled{opacity:.5;cursor:not-allowed}
+button.ghost{background:#8882;color:var(--tx)}button.sm{padding:5px 11px;font-size:13px}button.warn{background:#b00020}button.ok{background:#24963f}
+input,select,textarea{padding:9px 12px;border:1px solid #8884;border-radius:10px;margin:3px;font-size:14px;background:var(--card);color:var(--tx);font-family:inherit}
+textarea{width:100%;min-height:64px}
+main{max-width:1040px;margin:0 auto;padding:0 14px 140px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.hero{background:linear-gradient(135deg,#e23744,#ff7a45 60%,#ffb347);color:#fff;border-radius:0 0 28px 28px;padding:34px 22px 28px;margin:0 -14px 18px;text-align:center}
+.hero h2{margin:0 0 6px;font-size:clamp(22px,5vw,34px)}.hero p{margin:0 0 16px;opacity:.9}.hero input{width:min(480px,92%);padding:14px 18px;border:0;border-radius:999px;box-shadow:0 6px 18px #0003;font-size:15px}
+.chips{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}.chip{flex:none;background:var(--card);color:var(--tx);border:1px solid #8883;border-radius:999px;padding:8px 14px;box-shadow:0 1px 4px #0001}.chip.on{background:var(--p);color:#fff;border-color:var(--p)}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.bar label{background:var(--card);padding:8px 12px;border-radius:999px;border:1px solid #8883;font-size:14px;cursor:pointer}.bar label input{margin:0 4px 0 0}
+.card{background:var(--card);border-radius:18px;box-shadow:0 2px 10px #0002;overflow:hidden;margin-bottom:14px}.card.click{cursor:pointer;transition:.2s}.card.click:hover{transform:translateY(-5px);box-shadow:0 10px 24px #0003}
+.banner{height:130px;display:flex;align-items:center;justify-content:center;font-size:64px;position:relative}.off{position:absolute;left:0;bottom:10px;background:#1f1f24cc;color:#fff;font:600 11px system-ui;padding:4px 10px;border-radius:0 8px 8px 0}
+.closed{position:absolute;right:8px;top:8px;background:#b00020;color:#fff;border-radius:8px;padding:3px 9px;font-size:12px}
+.pad{padding:12px 16px}.top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:17px}.meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mut)}small{color:var(--mut)}
+.tag{font-size:12px;background:#8882;border-radius:6px;padding:3px 8px;display:inline-block}.rate{background:#24963f;color:#fff}
+.rhero{display:flex;align-items:center;gap:16px;border-radius:0 0 24px 24px;padding:22px;margin:0 -14px 16px;color:#222}.rhero span{font-size:62px}.rhero h2{margin:0}.rhero p{margin:4px 0 0}
+.row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #8882;gap:8px;flex-wrap:wrap}.row:last-child{border:0}
+.veg{color:#24963f}.nv{color:#b00020}.qty{display:inline-flex;align-items:center;gap:10px;background:#e2374415;border-radius:999px;padding:2px}.qty button{padding:4px 11px}
+#cart{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;width:min(760px,94%);background:var(--card);border:2px solid var(--p);border-radius:20px;padding:10px 16px;box-shadow:0 8px 28px #0004;z-index:900}
+.toast{position:fixed;top:70px;right:16px;background:#222;color:#fff;padding:10px 16px;border-radius:12px;z-index:2000;box-shadow:0 4px 14px #0004;max-width:min(360px,90vw)}.toast.err{background:#b00020}
+#busy{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:3000;color:#fff;font-size:16px}
+#busy i{width:22px;height:22px;border:3px solid #fff5;border-top-color:#fff;border-radius:50%;margin-right:10px;animation:sp .7s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.st{font-size:12px;border-radius:6px;padding:3px 8px;background:#fff3cd;color:#8a6d00;display:inline-block;white-space:nowrap}
+.st.Accepted,.st.Preparing{background:#dbeafe;color:#1e40af}.st.ReadyforPickup{background:#ccfbf1;color:#0f766e}
+.st.RiderAssigned,.st.PickedUp,.st.OutforDelivery{background:#ede9fe;color:#5b21b6}.st.Delivered{background:#d4edda;color:#155724}.st.Cancelled,.st.Rejected{background:#fde2e4;color:#9b1c2c}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tabs button{background:var(--card);color:var(--tx);border:1px solid #8883}.tabs button.on{background:var(--p);color:#fff;border-color:var(--p)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #8882;vertical-align:top}.scroll{overflow-x:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:14px}.stat{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 2px 8px #0002}.stat b{font-size:24px;display:block}
+#map{height:min(60vh,420px);border-radius:14px;margin:8px 0;z-index:1}.nomap{padding:20px;background:#8882;border-radius:14px;height:100%}
+.emo{font-size:26px;text-align:center;line-height:30px}.note{background:#e8f3ff;color:#123;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:14px}.note.bad{background:#fde2e4;color:#7a1522}.note.good{background:#d4edda;color:#155724}
+.tl{list-style:none;padding:0;margin:8px 0}.tl li{padding:4px 0 4px 18px;border-left:3px solid var(--p);font-size:13px}
+.hmap{width:100%;height:auto;display:block;border-radius:16px;background:var(--mb);box-shadow:0 2px 10px #0002}
+.hmap .blk{fill:var(--bk)}.hmap .park{fill:#7cc46a66}.hmap .rd{stroke:var(--rdc);stroke-width:16}.hmap .rdl{stroke:#8885;stroke-width:1.5;stroke-dasharray:6 6}
+.hmap text{font-size:24px;text-anchor:middle;dominant-baseline:central}.hmap .hname{font:700 11px system-ui;paint-order:stroke;stroke:var(--card);stroke-width:3px;fill:var(--tx)}
+.hroute{fill:none;stroke:var(--p);stroke-width:3;stroke-dasharray:8 8;opacity:.75;animation:march 1s linear infinite}@keyframes march{to{stroke-dashoffset:-16}}
+.bob{animation:bob .35s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-2px)}}
+.pulse{fill:none;stroke:var(--p);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:pulse 1.6s ease-out infinite}@keyframes pulse{from{transform:scale(.5);opacity:1}to{transform:scale(2.2);opacity:0}}
+.pbar{height:8px;border-radius:99px;background:#8882;margin:8px 0 4px;overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--p),var(--p2));border-radius:99px}
+.auth{max-width:400px;margin:18px auto}.auth input{width:100%}
+@media(max-width:560px){.rhero{flex-direction:column;text-align:center}}
+</style></head><body>
+<header><h1 onclick="go('home')">🍽 Foodie</h1><div id="nav"></div></header>
+<main id="app"></main><div id="cartbar"></div><div id="busy"><i></i><span>Please wait…</span></div>
+<script>
+/* ====================== Storage (shared "database") ======================
+   Browser-only demo: data lives in localStorage so several tabs of the SAME browser
+   behave like separate devices. A real multi-device deployment needs the Flask + MySQL backend. */
+const mem = {}, DBK = 'foodie_db_v3';
+let storageOK = true; try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); } catch { storageOK = false; }
+const lsGet = (k, d) => { if (!storageOK) return mem[k] ?? d; try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return mem[k] ?? d; } };
+const lsSet = (k, v) => { if (!storageOK) { mem[k] = v; return; } try { localStorage.setItem(k, JSON.stringify(v)); } catch { mem[k] = v; } };
+const ssGet = (k, d) => { try { const v = sessionStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return mem['s' + k] ?? d; } };
+const ssSet = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { mem['s' + k] = v; } };
+const ssDel = k => { try { sessionStorage.removeItem(k); } catch { delete mem['s' + k]; } };
+
+/* ====================== Restaurant data (unchanged from original) ====================== */
+const BASE = [
+  { id: 1, name: 'Spice Route', cuisine: 'North Indian', emoji: '🍛', time: 30, addr: 'City Centre', items: [
+    [1, 'Paneer Butter Masala', 'Main', 220, 1], [2, 'Butter Chicken', 'Main', 280, 0], [3, 'Dal Makhani', 'Main', 180, 1], [4, 'Garlic Naan', 'Bread', 45, 1]] },
+  { id: 2, name: 'Dragon Bowl', cuisine: 'Chinese', emoji: '🍜', time: 35, addr: 'Benachity', items: [
+    [5, 'Veg Hakka Noodles', 'Main', 150, 1], [6, 'Chilli Chicken', 'Starter', 210, 0], [7, 'Manchow Soup', 'Soup', 110, 1], [8, 'Veg Momos', 'Starter', 120, 1]] },
+  { id: 3, name: 'Pizza Corner', cuisine: 'Italian', emoji: '🍕', time: 25, addr: 'Bidhannagar', items: [
+    [9, 'Margherita Pizza', 'Pizza', 250, 1], [10, 'Chicken Tikka Pizza', 'Pizza', 320, 0], [11, 'Garlic Bread', 'Sides', 120, 1], [12, 'Pasta Alfredo', 'Main', 230, 1]] },
+  { id: 4, name: 'Biryani House', cuisine: 'Biryani', emoji: '🍚', time: 40, addr: 'A-Zone', items: [
+    [13, 'Chicken Biryani', 'Main', 260, 0], [14, 'Veg Biryani', 'Main', 190, 1], [15, 'Mutton Biryani', 'Main', 340, 0], [16, 'Raita', 'Sides', 40, 1]] },
+  { id: 5, name: 'Sweet Tooth', cuisine: 'Desserts', emoji: '🍰', time: 20, addr: 'Bengal Ambuja', items: [
+    [17, 'Chocolate Brownie', 'Dessert', 110, 1], [18, 'Rasgulla (4 pcs)', 'Dessert', 80, 1], [19, 'Ice Cream Sundae', 'Dessert', 140, 1]] },
+  { id: 6, name: 'Dosa Darbar', cuisine: 'South Indian', emoji: '🥞', time: 25, addr: 'Salt Lake', items: [
+    [20, 'Masala Dosa', 'Main', 120, 1], [21, 'Idli Sambar (3 pcs)', 'Main', 80, 1], [22, 'Medu Vada', 'Starter', 70, 1], [23, 'Filter Coffee', 'Drinks', 40, 1]] },
+  { id: 7, name: 'Burger Barn', cuisine: 'Burgers', emoji: '🍔', time: 22, addr: 'Sector V', items: [
+    [24, 'Aloo Tikki Burger', 'Burgers', 99, 1], [25, 'Crispy Chicken Burger', 'Burgers', 169, 0], [26, 'French Fries', 'Sides', 89, 1], [27, 'Chocolate Shake', 'Drinks', 129, 1]] },
+  { id: 8, name: 'Green Leaf', cuisine: 'Healthy', emoji: '🥗', time: 28, addr: 'New Town', items: [
+    [28, 'Caesar Salad', 'Salads', 190, 1], [29, 'Quinoa Power Bowl', 'Bowls', 250, 1], [30, 'Grilled Chicken Bowl', 'Bowls', 280, 0], [31, 'Fresh Fruit Juice', 'Drinks', 90, 1]] },
+  { id: 9, name: 'Chaat Street', cuisine: 'Street Food', emoji: '🍢', time: 18, addr: 'Park Street', items: [
+    [32, 'Pani Puri', 'Chaat', 50, 1], [33, 'Kolkata Kathi Roll', 'Rolls', 110, 0], [34, 'Samosa Chaat', 'Chaat', 70, 1], [35, 'Egg Roll', 'Rolls', 90, 0]] },
+  { id: 10, name: 'Brew and Bean', cuisine: 'Cafe', emoji: '☕', time: 20, addr: 'Gariahat', items: [
+    [36, 'Cappuccino', 'Coffee', 140, 1], [37, 'Cold Coffee', 'Coffee', 150, 1], [38, 'Veg Club Sandwich', 'Bites', 160, 1], [39, 'Blueberry Muffin', 'Bites', 95, 1]] },
+  { id: 11, name: 'Taco Fiesta', cuisine: 'Mexican', emoji: '🌮', time: 32, addr: 'Esplanade', items: [
+    [40, 'Veg Tacos (3 pcs)', 'Tacos', 180, 1], [41, 'Chicken Burrito', 'Mains', 240, 0], [42, 'Nachos with Salsa', 'Starter', 150, 1], [43, 'Cheese Quesadilla', 'Mains', 200, 1]] },
+  { id: 12, name: 'Ocean Catch', cuisine: 'Seafood', emoji: '🍤', time: 38, addr: 'Howrah', items: [
+    [44, 'Fish Fry', 'Starter', 260, 0], [45, 'Prawn Malai Curry', 'Main', 380, 0], [46, 'Bhetki Paturi', 'Main', 420, 0], [47, 'Steamed Rice', 'Sides', 60, 1]] },
+  { id: 13, name: 'Thai Orchid', cuisine: 'Thai', emoji: '🍲', time: 34, addr: 'Camac Street', items: [
+    [48, 'Veg Green Curry', 'Main', 240, 1], [49, 'Pad Thai Noodles', 'Main', 260, 1], [50, 'Chicken Red Curry', 'Main', 290, 0], [51, 'Tom Yum Soup', 'Soup', 170, 0]] },
+  { id: 14, name: 'Tokyo Bites', cuisine: 'Japanese', emoji: '🍣', time: 36, addr: 'Quest Mall', items: [
+    [52, 'Veg Maki Roll', 'Sushi', 280, 1], [53, 'Salmon Nigiri', 'Sushi', 420, 0], [54, 'Chicken Ramen', 'Mains', 330, 0], [55, 'Edamame', 'Starter', 150, 1]] },
+  { id: 15, name: 'Kebab Junction', cuisine: 'Mughlai', emoji: '🥙', time: 33, addr: 'Park Circus', items: [
+    [56, 'Chicken Seekh Kebab', 'Starter', 240, 0], [57, 'Paneer Tikka', 'Starter', 220, 1], [58, 'Mutton Rezala', 'Main', 360, 0], [59, 'Rumali Roti', 'Bread', 30, 1]] },
+  { id: 16, name: 'Bhojohori Ghar', cuisine: 'Bengali', emoji: '🐟', time: 35, addr: 'Lake Town', items: [
+    [60, 'Shorshe Ilish', 'Main', 380, 0], [61, 'Kosha Mangsho', 'Main', 340, 0], [62, 'Aloo Posto', 'Main', 140, 1], [63, 'Mishti Doi', 'Dessert', 60, 1]] },
+  { id: 17, name: 'Morning Plate', cuisine: 'Breakfast', emoji: '🍳', time: 20, addr: 'Dum Dum', items: [
+    [64, 'Veg Omelette', 'Eggs', 90, 0], [65, 'Aloo Paratha with Curd', 'Main', 110, 1], [66, 'Pancakes with Honey', 'Sweet', 140, 1], [67, 'Poha', 'Main', 70, 1]] },
+  { id: 18, name: 'Juice Junction', cuisine: 'Juices', emoji: '🥤', time: 15, addr: 'Jadavpur', items: [
+    [68, 'Orange Juice', 'Juices', 80, 1], [69, 'Watermelon Cooler', 'Juices', 70, 1], [70, 'Mango Smoothie', 'Smoothies', 120, 1], [71, 'Mint Lemonade', 'Juices', 60, 1]] },
+  { id: 19, name: 'Oven Fresh', cuisine: 'Bakery', emoji: '🥐', time: 22, addr: 'Ballygunge', items: [
+    [72, 'Butter Croissant', 'Bakes', 90, 1], [73, 'Chicken Puff', 'Savory', 60, 0], [74, 'Red Velvet Pastry', 'Cakes', 130, 1], [75, 'Garlic Focaccia', 'Bakes', 150, 1]] },
+  { id: 20, name: 'Wrap It Up', cuisine: 'Wraps', emoji: '🌯', time: 24, addr: 'Behala', items: [
+    [76, 'Paneer Tikka Wrap', 'Wraps', 130, 1], [77, 'Chicken Shawarma', 'Wraps', 150, 0], [78, 'Falafel Wrap', 'Wraps', 140, 1], [79, 'Peri Peri Fries', 'Sides', 100, 1]] }
+].map(r => ({ ...r, items: r.items.map(([id, name, cat, price, veg]) => ({ id, name, cat, price, veg })) }));
+[
+  ['Punjabi Dhaba', 'North Indian', '🥘', 28, 'Salt Lake', [['Chole Bhature', 'Main', 150, 1], ['Tandoori Chicken', 'Starter', 290, 0], ['Kadhai Paneer', 'Main', 230, 1]]],
+  ['Wok Express', 'Chinese', '🥡', 30, 'Gariahat', [['Veg Fried Rice', 'Main', 140, 1], ['Chicken Manchurian', 'Starter', 200, 0], ['Spring Rolls', 'Starter', 110, 1]]],
+  ['La Trattoria', 'Italian', '🍝', 32, 'Park Street', [['Penne Arrabbiata', 'Main', 240, 1], ['Lasagna', 'Main', 310, 0], ['Bruschetta', 'Starter', 150, 1]]],
+  ['Dum Pukht Biryani', 'Biryani', '🍛', 38, 'Dum Dum', [['Hyderabadi Chicken Biryani', 'Main', 280, 0], ['Paneer Biryani', 'Main', 210, 1], ['Mirchi Ka Salan', 'Sides', 60, 1]]],
+  ['Cake Walk', 'Desserts', '🧁', 20, 'New Town', [['Choco Lava Cake', 'Dessert', 120, 1], ['Gulab Jamun (3 pcs)', 'Dessert', 70, 1], ['Tiramisu', 'Dessert', 180, 1]]],
+  ['Idli Express', 'South Indian', '🥥', 24, 'Lake Town', [['Rava Dosa', 'Main', 110, 1], ['Uttapam', 'Main', 100, 1], ['Pongal', 'Main', 90, 1]]],
+  ['Grill and Bun', 'Burgers', '🍟', 20, 'Behala', [['Veg Cheese Burger', 'Burgers', 129, 1], ['Double Chicken Burger', 'Burgers', 219, 0], ['Onion Rings', 'Sides', 99, 1]]],
+  ['Fit Kitchen', 'Healthy', '🥑', 25, 'Sector V', [['Avocado Toast', 'Bites', 180, 1], ['Protein Salad Bowl', 'Bowls', 260, 0], ['Oats Smoothie', 'Drinks', 130, 1]]],
+  ['Chowpatty Corner', 'Street Food', '🥟', 17, 'Esplanade', [['Pav Bhaji', 'Main', 120, 1], ['Dahi Puri', 'Chaat', 70, 1], ['Chicken Momos', 'Starter', 130, 0]]],
+  ['The Coffee Lab', 'Cafe', '🍵', 18, 'Lake Market', [['Hazelnut Latte', 'Coffee', 160, 1], ['Chicken Sandwich', 'Bites', 170, 0], ['Cheesecake Slice', 'Bites', 150, 1]]],
+  ['Casa Mexicana', 'Mexican', '🌶️', 30, 'Ballygunge', [['Veg Burrito Bowl', 'Mains', 200, 1], ['Chicken Fajitas', 'Mains', 280, 0], ['Guacamole and Chips', 'Starter', 160, 1]]],
+  ['Fisherman Wharf', 'Seafood', '🦐', 40, 'Garia', [['Prawn Tempura', 'Starter', 320, 0], ['Fish and Chips', 'Main', 290, 0], ['Crab Masala', 'Main', 450, 0]]],
+  ['Bangkok Street', 'Thai', '🥢', 33, 'Salt Lake', [['Thai Basil Fried Rice', 'Main', 230, 1], ['Chicken Satay', 'Starter', 250, 0], ['Mango Sticky Rice', 'Dessert', 180, 1]]],
+  ['Sakura Sushi', 'Japanese', '🍱', 35, 'New Town', [['Chicken Katsu Curry', 'Mains', 320, 0], ['Veg Tempura', 'Starter', 220, 1], ['Miso Soup', 'Soup', 110, 1]]],
+  ['Awadhi Darbar', 'Mughlai', '🍖', 34, 'Rajarhat', [['Galouti Kebab', 'Starter', 300, 0], ['Shahi Paneer', 'Main', 250, 1], ['Chicken Korma', 'Main', 280, 0]]],
+  ['Kolkata Kitchen', 'Bengali', '🫓', 36, 'Shyambazar', [['Luchi Aloor Dom', 'Main', 120, 1], ['Chingri Malai Curry', 'Main', 390, 0], ['Chicken Kosha', 'Main', 260, 0]]],
+  ['Sunrise Cafe', 'Breakfast', '🍞', 19, 'Tollygunge', [['Masala Omelette Sandwich', 'Eggs', 110, 0], ['Veg Upma', 'Main', 70, 1], ['French Toast', 'Sweet', 120, 1]]],
+  ['Fresh Squeeze', 'Juices', '🍹', 14, 'Salt Lake', [['Pomegranate Juice', 'Juices', 110, 1], ['Berry Smoothie', 'Smoothies', 150, 1], ['Sugarcane Juice', 'Juices', 50, 1]]],
+  ['Baker Street', 'Bakery', '🥖', 21, 'Alipore', [['Sourdough Loaf', 'Bakes', 160, 1], ['Chocolate Donut', 'Bakes', 80, 1], ['Chicken Patty', 'Savory', 70, 0]]],
+  ['Roll and Wrap Co', 'Wraps', '🌯', 23, 'Barasat', [['Egg Chicken Wrap', 'Wraps', 140, 0], ['Hummus Veggie Wrap', 'Wraps', 120, 1], ['Cheesy Nachos', 'Sides', 130, 1]]]
+].forEach(([name, cuisine, emoji, time, addr, its], i) => BASE.push({ id: 21 + i, name, cuisine, emoji, time, addr,
+  items: its.map(([n, cat, price, veg], j) => ({ id: 100 + i * 10 + j, name: n, cat, price, veg })) }));
+
+/* ====================== Database layer ====================== */
+const FEE = 30, TAXR = 0.05;
+const emptyDB = () => ({ users: [], orders: [], newRests: [], newItems: [], restOver: {}, itemOver: {}, locs: {}, seeded: false,
+  seq: { user: 1, order: 1001, rest: 100, item: 1000, review: 10 },
+  reviews: [{ id: 1, rid: 1, user: 'Ananya', rating: 5, text: 'Loved the paneer!' }, { id: 2, rid: 3, user: 'Rohit', rating: 4, text: 'Crispy crust.' }] });
+let db = lsGet(DBK, null) || emptyDB(), lastRaw = null;
+const load = () => lsGet(DBK, null) || emptyDB();
+function save() { lsSet(DBK, db); try { lastRaw = localStorage.getItem(DBK); } catch { } }
+
+const rests = () => [...BASE, ...db.newRests].map(r => { const o = db.restOver[r.id] || {};
+  return { ...r, open: o.open ?? true, active: o.active ?? true, lat: o.lat ?? null, lng: o.lng ?? null,
+    items: [...r.items, ...db.newItems.filter(i => i.rid === r.id)].map(i => { const x = db.itemOver[i.id] || {}; return { ...i, price: x.price ?? i.price, avail: x.avail ?? true }; }) }; });
+const rest = id => rests().find(r => r.id === id);
+const avg = rid => { const r = db.reviews.filter(v => v.rid === rid); return r.length ? (r.reduce((s, v) => s + v.rating, 0) / r.length).toFixed(1) : null; };
+
+/* ====================== Helpers ====================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = n => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const fmt = t => new Date(t).toLocaleString();
+const cls = s => s.replace(/\s/g, '');
+const osm = (la, ln) => `https://www.openstreetmap.org/?mlat=${la}&mlon=${ln}#map=17/${la}/${ln}`;
+const toast = (m, err) => { const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); };
+const busy = on => { $('busy').style.display = on ? 'flex' : 'none'; };
+const user = id => db.users.find(u => u.id === id);
+
+/* ---- password hashing: PBKDF2-SHA256 (Web Crypto); pure-JS iterated SHA-256 fallback when crypto.subtle is unavailable (plain http) ---- */
+const K = [], H0 = []; { let n = 2; for (let c = 0; c < 64; n++) { let p = true; for (let d = 2; d * d <= n; d++) if (n % d == 0) { p = false; break; } if (p) { if (c < 8) H0.push((Math.pow(n, .5) % 1) * 4294967296 | 0); K.push((Math.cbrt(n) % 1) * 4294967296 | 0); c++; } } }
+function sha256(str) {
+  const b = [...new TextEncoder().encode(str)], l = b.length * 8; b.push(0x80); while (b.length % 64 !== 56) b.push(0);
+  for (let i = 0; i < 4; i++) b.push(0); for (let i = 3; i >= 0; i--) b.push((l >>> (i * 8)) & 255);
+  let h = H0.slice();
+  for (let o = 0; o < b.length; o += 64) {
+    const w = []; for (let i = 0; i < 16; i++) w[i] = (b[o + i * 4] << 24 | b[o + i * 4 + 1] << 16 | b[o + i * 4 + 2] << 8 | b[o + i * 4 + 3]) | 0;
+    for (let i = 16; i < 64; i++) { const a = w[i - 15], c = w[i - 2]; const s0 = (a >>> 7 | a << 25) ^ (a >>> 18 | a << 14) ^ (a >>> 3), s1 = (c >>> 17 | c << 15) ^ (c >>> 19 | c << 13) ^ (c >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0; }
+    let [a, bb, c, d, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i++) { const S1 = (e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7), ch = (e & f) ^ (~e & g), t1 = (hh + S1 + ch + K[i] + w[i]) | 0, S0 = (a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10), mj = (a & bb) ^ (a & c) ^ (bb & c), t2 = (S0 + mj) | 0; hh = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0; }
+    h = [h[0] + a | 0, h[1] + bb | 0, h[2] + c | 0, h[3] + d | 0, h[4] + e | 0, h[5] + f | 0, h[6] + g | 0, h[7] + hh | 0];
+  }
+  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+const hasSubtle = () => !!(window.crypto && crypto.subtle);
+const randSalt = () => { const a = new Uint8Array(16); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach((_, i) => a[i] = Math.random() * 256); return [...a].map(x => x.toString(16).padStart(2, '0')).join(''); };
+async function hashPw(pw, salt, algo) {
+  algo = algo || (hasSubtle() ? 'p1' : 'j1');
+  if (algo === 'p1') {
+    if (!hasSubtle()) return null;
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 100000 }, k, 256);
+    return 'p1$' + [...new Uint8Array(bits)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  let h = pw + salt; for (let i = 0; i < 4000; i++) h = sha256(h + salt); return 'j1$' + h;
+}
+const sameStr = (a, b) => { if (!a || !b || a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
+
+/* ---- validation ---- */
+const vEmail = e => /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(e) && e.length <= 190;
+const vPw = p => p.length >= 8 && p.length <= 72 && /[A-Za-z]/.test(p) && /\d/.test(p);
+const vName = n => n.length >= 2 && n.length <= 60;
+const vPhone = p => !p || /^[+\d][\d ]{7,14}$/.test(p);
+
+/* ---- accounts ---- */
+async function makeUser({ name, email, phone, password, role, restId, vehicle }) {
+  name = (name || '').trim(); email = (email || '').trim().toLowerCase(); phone = (phone || '').trim();
+  if (!vName(name)) return { err: 'Name must be 2–60 characters.' };
+  if (!vEmail(email)) return { err: 'Enter a valid email address.' };
+  if (!vPhone(phone)) return { err: 'Enter a valid phone number.' };
+  if (role === 'rider' && !phone) return { err: 'A rider needs a phone number so customers can call.' };
+  if (!vPw(password || '')) return { err: 'Password needs 8+ characters with at least one letter and one number.' };
+  db = load(); if (db.users.some(u => u.email === email)) return { err: 'This email is already registered.' };
+  const salt = randSalt(), hash = await hashPw(password, salt);
+  db = load(); if (db.users.some(u => u.email === email)) return { err: 'This email is already registered.' };
+  const u = { id: db.seq.user++, email, name, phone: phone || null, role, active: true, salt, hash, created: Date.now() };
+  if (role === 'restaurant') u.restId = restId; if (role === 'rider') u.vehicle = (vehicle || '').slice(0, 50);
+  db.users.push(u); save(); return { ok: true, user: u };
+}
+const DEMO_PHONES = { 'rider1@foodie.test': '+91 90000 00001', 'rider2@foodie.test': '+91 90000 00002' };
+async function seed() {
+  db = load();
+  if (db.seeded) { let ch = false; db.users.forEach(u => { if (u.role === 'rider' && !u.phone && DEMO_PHONES[u.email]) { u.phone = DEMO_PHONES[u.email]; ch = true; } }); if (ch) save(); return; }
+  const defs = [['Platform Admin', 'admin@foodie.test', 'Admin@123', 'admin'], ['Rider Ravi', 'rider1@foodie.test', 'Rider@123', 'rider', null, 'Bike', '+91 90000 00001'],
+    ['Rider Imran', 'rider2@foodie.test', 'Rider@123', 'rider', null, 'Scooter', '+91 90000 00002'], ['Spice Route Owner', 'spice@foodie.test', 'Rest@123', 'restaurant', 1], ['Pizza Corner Owner', 'pizza@foodie.test', 'Rest@123', 'restaurant', 3]];
+  const made = []; for (const [name, email, password, role, restId, vehicle, phone] of defs) { const salt = randSalt(); made.push({ name, email, role, restId, vehicle, phone, salt, hash: await hashPw(password, salt) }); }
+  db = load(); if (db.seeded) return;
+  for (const m of made) { const u = { id: db.seq.user++, email: m.email, name: m.name, phone: m.phone || null, role: m.role, active: true, salt: m.salt, hash: m.hash, created: Date.now() }; if (m.restId) u.restId = m.restId; if (m.vehicle) u.vehicle = m.vehicle; db.users.push(u); }
+  db.seeded = true; save();
+}
+
+/* ---- session (per tab, so each tab can be a different user/device) ---- */
+const me = () => { const id = ssGet('foodie_uid', null); const u = id && db.users.find(x => x.id === id); return u && u.active ? u : null; };
+const failsGet = () => lsGet('foodie_fails', {});
+async function doLogin(email, password) {
+  email = (email || '').trim().toLowerCase(); const f = failsGet(), rec = f[email];
+  if (rec && rec.until > Date.now()) return { err: `Too many failed attempts. Try again in ${Math.ceil((rec.until - Date.now()) / 1000)}s.` };
+  db = load(); const u = db.users.find(x => x.email === email);
+  let good = false;
+  if (u) { const algo = u.hash.split('$')[0]; const h = await hashPw(password || '', u.salt, algo); good = sameStr(h, u.hash); } else await hashPw(password || '', 'x'.repeat(32));
+  if (!good) { const r = f[email] || { n: 0, until: 0 }; r.n++; if (r.n >= 5) { r.until = Date.now() + 60000; r.n = 0; } f[email] = r; lsSet('foodie_fails', f); return { err: 'Invalid email or password.' }; }
+  if (!u.active) return { err: 'This account has been deactivated. Contact the admin.' };
+  delete f[email]; lsSet('foodie_fails', f); ssSet('foodie_uid', u.id); return { ok: true, user: u };
+}
+
+/* ====================== App state ====================== */
+let view = { n: 'home' }, cart = ssGet('foodie_cart', { rid: null, items: {} }), hq = '', hc = '', hv = false, hs = 'rating', authTab = 'login', coGeo = null;
+let rtab = 'incoming', ritab = 'avail', atab = 'overview', aOrdF = '';
+const saveCart = () => ssSet('foodie_cart', cart);
+function go(n, a) { if ((view.n === 'track' || view.n === 'trk') && n !== view.n) unmountMap(); if (n === 'auth') authTab = 'login'; view = { n, a }; coGeo = n === 'checkout' ? coGeo : null; render(); window.scrollTo(0, 0); }
+const homeFor = u => ({ customer: 'home', restaurant: 'rdash', rider: 'ridash', admin: 'adash' }[u.role]);
+
+function nav() {
+  const u = me(); let h = '';
+  if (!u) h = `<button onclick="go('auth')">Login / Sign up</button>`;
+  else { h = `<span class="hi">Hi ${esc(u.name.split(' ')[0])}<span class="role">${u.role}</span></span>`;
+    h += `<button onclick="go('trk')">📡 Tracking</button>`;
+    h += u.role === 'customer' ? `<button onclick="go('myorders')">My Orders</button>` : `<button onclick="go('${homeFor(u)}')">Dashboard</button>`;
+    h += `<button onclick="logout()">Logout</button>`; }
+  $('nav').innerHTML = h;
+}
+function logout() { authTab = 'login'; if (gps.id != null) gpsStop(true); ssDel('foodie_uid'); cart = { rid: null, items: {} }; saveCart(); unmountMap(); toast('Logged out'); go('home'); }
+
+function render() {
+  db = load(); const u = me(); const v = view.n;
+  if (!u && ssGet('foodie_uid', null)) { ssDel('foodie_uid'); toast('Your account is no longer active.', true); }
+  const guards = { myorders: 'customer', order: 'customer', checkout: 'customer', track: 'customer', rdash: 'restaurant', ridash: 'rider', adash: 'admin' };
+  if (guards[v] && (!u || u.role !== guards[v])) { if (!u) authTab = 'login'; view = { n: u ? 'home' : 'auth' }; return render(); }
+  if (v === 'trk' && !u) { authTab = 'login'; view = { n: 'auth' }; return render(); }
+  nav(); $('cartbar').innerHTML = '';
+  ({ home: homeV, auth: authV, rest: restV, checkout: checkoutV, myorders: myOrdersV, order: orderV, track: trackV, trk: trkV, rdash: rdashV, ridash: ridashV, adash: adashV }[v] || homeV)();
+}
+
+/* ====================== Auth views ====================== */
+function authV() {
+  $('app').innerHTML = `<div class="card pad auth">${storageOK ? '' : '<div class="note bad">Your browser is blocking local storage, so accounts disappear when the page reloads. Open this file directly in Chrome/Firefox (or via localhost) outside a preview window.</div>'}<div class="tabs"><button class="${authTab === 'login' ? 'on' : ''}" onclick="authTab='login';authV()">Login</button><button class="${authTab === 'signup' ? 'on' : ''}" onclick="authTab='signup';authV()">Customer sign up</button></div>
+  ${authTab === 'login' ? `<input id="e" type="email" placeholder="Email" autocomplete="username"><input id="p" type="password" placeholder="Password" autocomplete="current-password"><br><button id="go" onclick="loginClick()">Login</button>
+    <div class="note"><b>Demo accounts</b> (created on first run — change them before any real use):<br>Admin: admin@foodie.test / Admin@123<br>Restaurant: spice@foodie.test or pizza@foodie.test / Rest@123<br>Rider: rider1@foodie.test or rider2@foodie.test / Rider@123<br>Customers: sign up here.</div>`
+    : `<input id="n" placeholder="Full name" autocomplete="name"><input id="e" type="email" placeholder="Email" autocomplete="email"><input id="ph" placeholder="Phone (optional)" autocomplete="tel"><input id="p" type="password" placeholder="Password (8+ chars, letter + number)" autocomplete="new-password"><input id="p2" type="password" placeholder="Confirm password" autocomplete="new-password"><br><button id="go" onclick="signupClick()">Create account</button>`}</div>`;
+}
+async function loginClick() {
+  const b = $('go'); b.disabled = true; busy(true);
+  try { const r = await doLogin($('e').value, $('p').value); if (r.err) return toast(r.err, true); toast('Welcome back, ' + r.user.name); go(homeFor(r.user)); }
+  finally { busy(false); if (b.isConnected) b.disabled = false; }
+}
+async function signupClick() {
+  if ($('p').value !== $('p2').value) return toast('Passwords do not match.', true);
+  const b = $('go'); b.disabled = true; busy(true);
+  try { const em = $('e').value; const r = await makeUser({ name: $('n').value, email: em, phone: $('ph').value, password: $('p').value, role: 'customer' });
+    if (r.err) { toast(r.err, true); if (/already registered/.test(r.err)) { authTab = 'login'; authV(); $('e').value = em.trim(); $('p').focus(); } return; }
+    ssSet('foodie_uid', r.user.id); toast('Welcome ' + r.user.name); go('home'); }
+  finally { busy(false); if (b.isConnected) b.disabled = false; }
+}
+
+/* ====================== Customer: home / restaurant / cart / checkout ====================== */
+const OFFS = ['50% OFF up to ₹100', 'Free delivery', '20% OFF', 'Buy 1 Get 1'];
+const bg = id => `linear-gradient(135deg,hsl(${id * 47 % 360},85%,85%),hsl(${id * 47 % 360 + 35},85%,72%))`;
+function homeV() {
+  const all = rests().filter(r => r.active);
+  $('app').innerHTML = `<section class="hero"><h2>Hungry? Get it delivered fast 🛵</h2><p>${all.length} restaurants · live rider GPS tracking on the map</p>
+  <input id="q" placeholder="🔍 Search restaurants or dishes" value="${esc(hq)}" oninput="hq=this.value;renderList()"></section>
+  <div class="chips" id="chips"></div><div class="bar"><label><input type="checkbox" id="v" ${hv ? 'checked' : ''} onchange="hv=this.checked;renderList()">🥬 Veg only</label>
+  <select id="s" onchange="hs=this.value;renderList()"><option value="rating">Sort: Rating</option><option value="time" ${hs === 'time' ? 'selected' : ''}>Sort: Delivery time</option></select></div>
+  <h3 id="cnt"></h3><div class="grid" id="list"></div>`;
+  renderList();
+}
+function setC(c) { hc = c; renderList(); }
+function renderList() {
+  const q = hq.trim().toLowerCase(), all = rests().filter(r => r.active);
+  const cuisines = [...new Map(all.map(r => [r.cuisine, r.emoji]))];
+  $('chips').innerHTML = `<button class="chip ${hc ? '' : 'on'}" onclick="setC('')">🍽 All</button>` + cuisines.map(([n, e]) => `<button class="chip ${hc === n ? 'on' : ''}" onclick="setC('${esc(n)}')">${e} ${esc(n)}</button>`).join('');
+  let rs = all.filter(r => (r.name.toLowerCase().includes(q) || r.cuisine.toLowerCase().includes(q) || r.items.some(i => i.name.toLowerCase().includes(q))) && (!hc || r.cuisine === hc) && (!hv || r.items.some(i => i.veg)));
+  rs.sort((a, b) => hs === 'time' ? a.time - b.time : (avg(b.id) || 0) - (avg(a.id) || 0));
+  $('cnt').textContent = q ? `${rs.length} result${rs.length === 1 ? '' : 's'} for “${hq.trim()}”` : `${rs.length} restaurants near you`;
+  $('list').innerHTML = rs.map(r => `<div class="card click" onclick="go('rest',${r.id})"><div class="banner" style="background:${bg(r.id)}"><span>${r.emoji}</span>${r.open ? '' : '<span class="closed">Closed</span>'}<i class="off">${OFFS[r.id % 4]}</i></div>
+  <div class="pad"><div class="top"><b>${esc(r.name)}</b>${avg(r.id) ? `<span class="tag rate">★ ${avg(r.id)}</span>` : '<span class="tag">New</span>'}</div>
+  <small>${esc(r.cuisine)} · ${esc(r.addr)}</small><div class="meta"><span>🕒 ${r.time} min</span><span>🛵 ₹${FEE} delivery</span><span>From ${money(Math.min(...r.items.map(i => i.price)))}</span></div></div></div>`).join('') || '<p>No restaurants found.</p>';
+}
+function restV() {
+  const r = rest(view.a); if (!r || !r.active) return go('home');
+  const cats = [...new Set(r.items.map(i => i.cat))], rv = db.reviews.filter(v => v.rid === r.id);
+  $('app').innerHTML = `<button class="ghost" onclick="go('home')">← Back</button>
+  <div class="rhero" style="background:${bg(r.id)}"><span>${r.emoji}</span><div><h2>${esc(r.name)}</h2><p>${esc(r.cuisine)} · ${esc(r.addr)} · 🕒 ${r.time} min${avg(r.id) ? ' · ★ ' + avg(r.id) : ''}</p></div></div>
+  ${r.open ? '' : '<div class="note bad">This restaurant is currently closed and not accepting orders.</div>'}
+  ${cats.map(cat => `<div class="card pad"><b>${esc(cat)}</b>${r.items.filter(i => i.cat === cat).map(i => `<div class="row"><span><b class="${i.veg ? 'veg' : 'nv'}">●</b> ${esc(i.name)}<br><small>${money(i.price)}</small></span><span id="q${i.id}"></span></div>`).join('')}</div>`).join('')}
+  <h3>Reviews</h3><div class="card pad">${rv.map(v => `<p><b>${esc(v.user)}</b> ${'⭐'.repeat(v.rating)}<br>${esc(v.text)}</p>`).join('') || 'No reviews yet.'}<small>Reviews can be posted from the page of a delivered order.</small></div>`;
+  r.items.forEach(i => drawQty(r, i)); drawCart();
+}
+function drawQty(r, i) {
+  const el = $('q' + i.id); if (!el) return; const q = cart.rid === r.id ? (cart.items[i.id] || 0) : 0;
+  if (!i.avail) el.innerHTML = '<span class="tag">Unavailable</span>';
+  else el.innerHTML = q ? `<span class="qty"><button onclick="cartAdd(${r.id},${i.id},-1)">−</button>${q}<button onclick="cartAdd(${r.id},${i.id},1)">+</button></span>` : `<button onclick="cartAdd(${r.id},${i.id},1)">Add</button>`;
+}
+function cartAdd(rid, id, d) {
+  const u = me(); if (!u) { toast('Please login to order.', true); return go('auth'); }
+  if (u.role !== 'customer') return toast('Only customer accounts can place orders.', true);
+  db = load(); const r = rest(rid), it = r && r.items.find(i => i.id === id);
+  if (!r || !r.active || !r.open) return toast('This restaurant is not accepting orders.', true);
+  if (!it || !it.avail) return toast('That item is unavailable.', true);
+  if (cart.rid && cart.rid !== rid && Object.keys(cart.items).length) { if (!confirm('Your cart has items from another restaurant. Clear it and start a new cart?')) return; cart = { rid: null, items: {} }; }
+  const q = (cart.items[id] || 0) + d; if (q > 20) return toast('Maximum 20 of one item.', true);
+  cart.rid = rid; if (q <= 0) delete cart.items[id]; else cart.items[id] = q; if (!Object.keys(cart.items).length) cart.rid = null; saveCart();
+  if (view.n === 'rest') { r.items.forEach(i => drawQty(r, i)); drawCart(); } else checkoutV();
+}
+function cartLines() { const r = cart.rid && rest(cart.rid); if (!r) return []; return Object.entries(cart.items).map(([id, qty]) => ({ it: r.items.find(i => i.id == id), qty })).filter(l => l.it); }
+const cartSub = () => cartLines().reduce((s, l) => s + l.it.price * l.qty, 0);
+function drawCart() { const n = cartLines().reduce((s, l) => s + l.qty, 0);
+  $('cartbar').innerHTML = n && me() ? `<div id="cart"><b>${n} item${n > 1 ? 's' : ''}</b> · Subtotal ${money(cartSub())} <button onclick="go('checkout')" style="float:right">View cart & checkout</button></div>` : ''; }
+function checkoutV() {
+  const r = cart.rid && rest(cart.rid), lines = cartLines();
+  if (!r || !lines.length) { $('app').innerHTML = `<button class="ghost" onclick="go('home')">← Back</button><div class="card pad"><h3>Your cart is empty</h3><p>Pick a restaurant and add some food.</p></div>`; return; }
+  const sub = cartSub(), tax = Math.round(sub * TAXR), tot = sub + FEE + tax, last = db.orders.find(o => o.custId === me().id);
+  const prev = $('addr') ? $('addr').value : (last ? last.addr : '');
+  $('app').innerHTML = `<button class="ghost" onclick="go('rest',${r.id})">← ${esc(r.name)}</button><h2>Cart & checkout</h2>
+  <div class="card pad"><b>${r.emoji} ${esc(r.name)}</b>${lines.map(l => `<div class="row"><span>${esc(l.it.name)}<br><small>${money(l.it.price)} each</small></span><span class="qty"><button onclick="cartAdd(${r.id},${l.it.id},-1)">−</button>${l.qty}<button onclick="cartAdd(${r.id},${l.it.id},1)">+</button></span><b>${money(l.it.price * l.qty)}</b></div>`).join('')}
+  <div class="row"><span>Subtotal</span><span>${money(sub)}</span></div><div class="row"><span>Delivery fee</span><span>${money(FEE)}</span></div><div class="row"><span>Tax (5%)</span><span>${money(tax)}</span></div><div class="row"><b>Total</b><b>${money(tot)}</b></div></div>
+  <div class="card pad"><b>Delivery address</b><textarea id="addr" maxlength="300" placeholder="House / flat, street, landmark, area, PIN">${esc(prev)}</textarea>
+  <button class="ghost sm" onclick="useMyLoc()">📍 Attach my current GPS location</button> <span id="geoMsg"><small>${coGeo ? `Location attached (±${Math.round(coGeo.acc)} m)` : 'Optional — lets you and the rider see the drop point on the map.'}</small></span><br><br>
+  <button id="po" onclick="placeOrder()">Place order · ${money(tot)}</button></div>`;
+}
+function useMyLoc() {
+  const out = $('geoMsg'); if (!navigator.geolocation) return out.textContent = 'This browser does not support geolocation.';
+  if (window.isSecureContext === false) return out.textContent = 'GPS needs HTTPS (or localhost). Type your address instead.';
+  out.textContent = 'Requesting location permission…';
+  navigator.geolocation.getCurrentPosition(p => { coGeo = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; out.innerHTML = `<small>Location attached (±${Math.round(coGeo.acc)} m)</small>`; },
+    e => { out.textContent = { 1: 'Permission denied — allow location in browser settings or just type the address.', 2: 'Location unavailable. Turn on device location.', 3: 'Location request timed out.' }[e.code] || e.message; }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
+}
+function placeOrder() {
+  db = load(); const u = me(); if (!u || u.role !== 'customer') return go('auth');
+  const addr = $('addr').value.trim(); if (addr.length < 8 || addr.length > 300) return toast('Enter a complete delivery address (8–300 characters).', true);
+  const r = cart.rid && rest(cart.rid); if (!r || !r.active || !r.open) return toast('This restaurant is not accepting orders right now.', true);
+  const lines = cartLines(); if (!lines.length) return toast('Your cart is empty.', true);
+  const bad = lines.find(l => !l.it.avail); if (bad) return toast(`${bad.it.name} is no longer available. Please remove it.`, true);
+  const sub = lines.reduce((s, l) => s + l.it.price * l.qty, 0), tax = Math.round(sub * TAXR), now = Date.now();
+  const o = { id: db.seq.order++, custId: u.id, restId: r.id, status: 'Pending', items: lines.map(l => ({ itemId: l.it.id, name: l.it.name, price: l.it.price, qty: l.qty })), subtotal: sub, fee: FEE, tax, total: sub + FEE + tax,
+    addr, lat: coGeo ? coGeo.lat : null, lng: coGeo ? coGeo.lng : null, riderId: null, created: now, history: [{ s: 'Pending', t: now }], reason: null };
+  db.orders.unshift(o); save(); cart = { rid: null, items: {} }; saveCart(); coGeo = null; toast(`Order #${o.id} placed — waiting for the restaurant.`); go('order', o.id);
+}
+
+/* ====================== Order state machine (all roles) ====================== */
+const ACTIVE_DELIVERY = ['Rider Assigned', 'Picked Up', 'Out for Delivery'], FINAL = ['Delivered', 'Cancelled', 'Rejected'];
+const FLOW = { customer: { 'Pending': ['Cancelled'], 'Accepted': ['Cancelled'] },
+  restaurant: { 'Pending': ['Accepted', 'Rejected'], 'Accepted': ['Preparing'], 'Preparing': ['Ready for Pickup'] },
+  rider: { 'Ready for Pickup': ['Rider Assigned'], 'Rider Assigned': ['Picked Up'], 'Picked Up': ['Out for Delivery'], 'Out for Delivery': ['Delivered'] } };
+function setStatus(oid, to, reason) {
+  db = load(); const u = me(); if (!u) { go('auth'); return { err: 'Please login.' }; }
+  const o = db.orders.find(x => x.id === oid); if (!o) return { err: 'Order not found.' };
+  let allowed = false;
+  if (u.role === 'customer') allowed = o.custId === u.id && (FLOW.customer[o.status] || []).includes(to);
+  else if (u.role === 'restaurant') allowed = o.restId === u.restId && (FLOW.restaurant[o.status] || []).includes(to);
+  else if (u.role === 'rider') allowed = (FLOW.rider[o.status] || []).includes(to) && (to === 'Rider Assigned' ? !o.riderId : o.riderId === u.id);
+  else if (u.role === 'admin') allowed = !FINAL.includes(o.status) && to === 'Cancelled';
+  if (!allowed) { toast(`Not allowed: order is "${o.status}".`, true); return { err: 'not allowed' }; }
+  o.status = to; o.updated = Date.now(); o.history.push({ s: to, t: o.updated }); if (reason) o.reason = String(reason).slice(0, 200);
+  if (to === 'Rider Assigned') o.riderId = u.id; save();
+  if (u.role === 'rider' && gps.id != null && !activeDeliveries(u.id).length) { gpsStop(); gps.msg = 'Delivery completed — location sharing stopped automatically.'; gpsUI(); }
+  return { ok: true };
+}
+function act(oid, to, ask) { let reason = ''; if (ask) { reason = (window.prompt('Reason (optional):') || '').trim(); } if (setStatus(oid, to, reason).ok) { toast(`Order #${oid} → ${to}`); render(); } }
+
+/* ====================== Customer: orders, details, tracking ====================== */
+function myOrdersV() {
+  const mine = db.orders.filter(o => o.custId === me().id);
+  $('app').innerHTML = `<button class="ghost" onclick="go('home')">← Back</button><h2>My Orders</h2>` + (mine.map(o => { const r = rest(o.restId);
+    return `<div class="card pad click" onclick="go('order',${o.id})"><b>#${o.id} · ${esc(r ? r.name : '')}</b> <span class="st ${cls(o.status)}">${o.status}</span><p>${o.items.map(i => esc(i.name) + ' x' + i.qty).join(', ')}</p><small>${fmt(o.created)}</small><br><b>${money(o.total)}</b></div>`; }).join('') || '<p>No orders yet.</p>');
+}
+const canTrack = o => o.riderId && ACTIVE_DELIVERY.includes(o.status);
+function riderCard(o) {
+  const u = me(), rd = o.riderId && user(o.riderId); if (!u || u.role !== 'customer' || o.custId !== u.id || !rd || !canTrack(o)) return '';
+  const tel = (rd.phone || '').replace(/[^\d+]/g, '');
+  return `<div class="card pad"><b>🛵 Your delivery partner</b><div class="row"><span>${esc(rd.name)}${rd.vehicle ? ' · <small>' + esc(rd.vehicle) + '</small>' : ''}</span>`
+    + (tel ? `<span><a href="tel:${esc(tel)}" style="text-decoration:none"><button class="ok sm">📞 Call ${esc(rd.phone)}</button></a></span>` : '<small>Phone number not available</small>') + `</div></div>`;
+}
+const km = (a, b, c, d) => { const R = 6371, r = x => x * Math.PI / 180, dl = r(c - a), dn = r(d - b), h = Math.sin(dl / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+function riderLoc(o) { const u = me(); if (!u || u.role !== 'customer' || o.custId !== u.id || !canTrack(o)) return null; return db.locs[o.riderId] || null; }
+function orderV() {
+  const o = db.orders.find(x => x.id === view.a), u = me(); if (!o || o.custId !== u.id) { toast('Order not found.', true); return go('myorders'); }
+  const r = rest(o.restId), rd = o.riderId && user(o.riderId), canCancel = (FLOW.customer[o.status] || []).includes('Cancelled'), reviewed = db.reviews.some(v => v.oid === o.id);
+  $('app').innerHTML = `<button class="ghost" onclick="go('myorders')">← My orders</button><h2>Order #${o.id} <span class="st ${cls(o.status)}">${o.status}</span></h2>
+  <div class="card pad"><b>${r ? r.emoji + ' ' + esc(r.name) : ''}</b>${o.items.map(i => `<div class="row"><span>${esc(i.name)} × ${i.qty}</span><span>${money(i.price * i.qty)}</span></div>`).join('')}
+  <div class="row"><span>Subtotal</span><span>${money(o.subtotal)}</span></div><div class="row"><span>Delivery</span><span>${money(o.fee)}</span></div><div class="row"><span>Tax</span><span>${money(o.tax)}</span></div><div class="row"><b>Total</b><b>${money(o.total)}</b></div>
+  <small>📍 ${esc(o.addr)}${o.lat != null ? ` · <a target="_blank" rel="noopener" href="${osm(o.lat, o.lng)}">map</a>` : ''}</small>${rd && !canTrack(o) ? `<br><small>🛵 Rider: ${esc(rd.name)}</small>` : ''}${o.reason ? `<br><small>Reason: ${esc(o.reason)}</small>` : ''}</div>
+  ${riderCard(o)}
+  ${canTrack(o) ? `<button onclick="go('track',${o.id})">📡 Track live on map</button>` : ''}
+  ${canCancel ? `<button class="warn" onclick="if(confirm('Cancel this order?'))act(${o.id},'Cancelled')">Cancel order</button>` : ''}
+  <p><small>Cancellation: allowed while the order is Pending or Accepted. Once the restaurant starts preparing, it cannot be cancelled.</small></p>
+  <h3>Timeline</h3><ul class="tl">${o.history.map(h => `<li><b>${h.s}</b> · ${fmt(h.t)}</li>`).join('')}</ul>
+  ${o.status === 'Delivered' && !reviewed ? `<div class="card pad"><b>Rate this order</b><br><select id="rt">${[5, 4, 3, 2, 1].map(n => `<option>${n}</option>`).join('')}</select><input id="cm" maxlength="500" placeholder="Write a review" style="width:60%"><button onclick="addReview(${o.id})">Post</button></div>` : ''}`;
+}
+function addReview(oid) { db = load(); const o = db.orders.find(x => x.id === oid), u = me(); if (!o || !u || o.custId !== u.id || o.status !== 'Delivered' || db.reviews.some(v => v.oid === oid)) return toast('You cannot review this order.', true);
+  const rating = +$('rt').value; if (!(rating >= 1 && rating <= 5)) return; db.reviews.push({ id: db.seq.review++, rid: o.restId, oid, uid: u.id, user: u.name, rating, text: ($('cm').value || '(no comment)').slice(0, 500) }); save(); toast('Review posted'); render(); }
+
+let tmap = null, tm = {};
+function unmountMap() { if (tmap) { try { tmap.remove(); } catch { } } tmap = null; tm = {}; }
+function trackV() {
+  const o = db.orders.find(x => x.id === view.a), u = me(); if (!o || o.custId !== u.id) { toast('Order not found.', true); return go('myorders'); }
+  const r = rest(o.restId);
+  $('app').innerHTML = `<button class="ghost" onclick="go('order',${o.id})">← Order #${o.id}</button><h2>Live tracking <span id="tst" class="st"></span></h2>
+  <div id="rcard">${riderCard(o)}</div><div class="note" id="tmsg"></div><div id="map"></div><div class="card pad"><div id="tinfo"></div><small>📍 Delivery address: ${esc(o.addr)}</small></div>
+  <p><small>The rider's position comes only from the rider's own phone/browser GPS. Nothing is simulated. If the rider stops sharing or loses signal, the marker is not moved.</small></p>`;
+  unmountMap();
+  if (window.L) { tmap = L.map('map').setView([20.6, 78.9], 4); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(tmap);
+    const ic = e => L.divIcon({ html: e, className: 'emo', iconSize: [30, 30], iconAnchor: [15, 15] });
+    if (o.lat != null) tm.dest = L.marker([o.lat, o.lng], { icon: ic('🏠') }).addTo(tmap).bindPopup('Delivery location');
+    if (r && r.lat != null) tm.rest = L.marker([r.lat, r.lng], { icon: ic('🍽') }).addTo(tmap).bindPopup(esc(r.name));
+    tm.ic = ic; const pts = [tm.dest, tm.rest].filter(Boolean).map(m => m.getLatLng()); if (pts.length) tmap.fitBounds(L.latLngBounds(pts).pad(.4), { maxZoom: 16 });
+  } else $('map').innerHTML = '<div class="nomap">The map library could not load (needs internet access to unpkg.com). Rider coordinates are listed below instead.</div>';
+  updateTrack();
+}
+function updateTrack() {
+  if (view.n !== 'track') return; const o = db.orders.find(x => x.id === view.a), u = me(); if (!o || !u || o.custId !== u.id) return;
+  const el = $('tmsg'); if (!el) return; if ($('rcard')) $('rcard').innerHTML = riderCard(o); $('tst').textContent = o.status; $('tst').className = 'st ' + cls(o.status);
+  let cl = 'note', msg, info = '';
+  if (o.status === 'Delivered') { cl = 'note good'; msg = '✅ Delivered. Enjoy your meal!'; }
+  else if (FINAL.includes(o.status)) { cl = 'note bad'; msg = `This order is ${o.status.toLowerCase()}.`; }
+  else if (!canTrack(o)) msg = 'Waiting for a rider to be assigned. Tracking starts once a rider accepts.';
+  else { const l = riderLoc(o), rd = user(o.riderId);
+    if (!l) { cl = 'note bad'; msg = `📡 ${rd ? esc(rd.name) : 'The rider'}'s GPS is unavailable — the rider has not started (or has stopped) location sharing.`; }
+    else { const age = Math.round((Date.now() - l.t) / 1000);
+      if (age > 60) { cl = 'note bad'; msg = `⚠ GPS signal lost — last update ${age}s ago. Showing the last known position.`; } else msg = `🛵 ${rd ? esc(rd.name) : 'Rider'} is sharing live location.`;
+      info = `Rider position: ${l.lat.toFixed(6)}, ${l.lng.toFixed(6)} · accuracy ±${Math.round(l.acc || 0)} m · updated ${age}s ago (${fmt(l.t)})${o.lat != null ? ` · ~${km(l.lat, l.lng, o.lat, o.lng).toFixed(1)} km from your drop point` : ''} · <a target="_blank" rel="noopener" href="${osm(l.lat, l.lng)}">open map</a>`;
+      if (tmap) { const ll = [l.lat, l.lng]; if (!tm.rider) { tm.rider = L.marker(ll, { icon: tm.ic('🛵') }).addTo(tmap).bindPopup('Your rider'); const pts = [tm.rider, tm.dest, tm.rest].filter(Boolean).map(m => m.getLatLng()); tmap.fitBounds(L.latLngBounds(pts).pad(.4), { maxZoom: 17 }); } else tm.rider.setLatLng(ll); } } }
+  el.className = cl; el.innerHTML = msg; $('tinfo').innerHTML = info || '<small>No rider coordinates received yet.</small>';
+}
+
+/* ====================== Tracking menu (📡 Tracking) — ANIMATED city map ======================
+   A drawn, animated map (no map library, no GPS). Riders drive along the roads: first to the restaurant
+   (Rider Assigned), then to the customer (Picked Up / Out for Delivery). Movement is a simulation
+   driven by the order status. With no active delivery, two demo riders loop in so the map is never empty.
+   Who sees what: customer = own orders · restaurant = own orders · rider = own deliveries · admin = all. */
+let hubRaf = 0, hubCur = [], hubSig = ''; const AVG_KMH = 20, HUBKM = 0.012, XS = [60, 160, 260, 360, 460, 540], YS = [50, 130, 210, 290];
+const hubPoly = (a, b) => [a, [b[0], a[1]], b];
+const hubLen = p => p.reduce((s, q, i) => i ? s + Math.abs(q[0] - p[i - 1][0]) + Math.abs(q[1] - p[i - 1][1]) : 0, 0);
+function hubPos(p, f) { let t = f * hubLen(p); for (let i = 1; i < p.length; i++) { const d = Math.abs(p[i][0] - p[i - 1][0]) + Math.abs(p[i][1] - p[i - 1][1]);
+    if (t <= d || i === p.length - 1) { const k = d ? Math.min(1, t / d) : 1; return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k]; } t -= d; } }
+function hubOrders() { const u = me(); if (!u) return [];
+  return db.orders.filter(o => o.riderId && ACTIVE_DELIVERY.includes(o.status) && (u.role === 'admin' || (u.role === 'customer' && o.custId === u.id) || (u.role === 'restaurant' && o.restId === u.restId) || (u.role === 'rider' && o.riderId === u.id))); }
+function hubEntry(o, rd) { const R = rest(o.restId), rn = [XS[R.id % 6], YS[(R.id >> 1) % 4]]; let hn = [XS[(o.id * 5 + 2) % 6], YS[(o.id * 3 + 1) % 4]];
+  if (hn[0] === rn[0] && hn[1] === rn[1]) hn = [XS[(o.id * 5 + 3) % 6], hn[1]]; const sn = [0, YS[rd.id % 4]]; return { o, rd, rn, hn, a: hubPoly(sn, rn), b: hubPoly(rn, hn) }; }
+function hubDemo() { const hn = [XS[4], YS[2]]; return [{ demo: 1, ph: 0, rd: { name: 'Rider Ravi', vehicle: 'Bike' }, hn, b: hubPoly([0, YS[0]], hn) }, { demo: 1, ph: .5, rd: { name: 'Rider Imran', vehicle: 'Scooter' }, hn, b: hubPoly([600, YS[3]], hn) }]; }
+function hubState(x) {
+  if (x.demo) { const f = ((Date.now() / 16000) + x.ph) % 1; return { pts: x.b, f, left: hubLen(x.b) * (1 - f), msg: 'Demo rider' }; }
+  const o = x.o, e = (Date.now() - (o.updated || o.created)) / 1000;
+  if (o.status === 'Rider Assigned') { const f = Math.min(.98, e / 40); return { pts: x.a, f, left: hubLen(x.a) * (1 - f) + hubLen(x.b), msg: 'Heading to restaurant' }; }
+  const f = o.status === 'Picked Up' ? Math.min(.25, e / 240) : .25 + .7 * Math.min(1, e / 90);
+  return { pts: x.b, f, left: hubLen(x.b) * (1 - f), msg: o.status === 'Picked Up' ? 'Food picked up' : 'On the way to customer' }; }
+const hubKey = (x, i) => x.demo ? 'd' + i : x.o.id;
+function hubSvg(x, i) { const k = hubKey(x, i), pts = x.demo ? x.b : x.a.concat(x.b.slice(1));
+  return `<polyline class="hroute" points="${pts.map(p => p.join(',')).join(' ')}"/>${x.demo ? '' : `<text x="${x.rn[0]}" y="${x.rn[1]}">${rest(x.o.restId).emoji}</text>`}
+  <circle class="pulse" cx="${x.hn[0]}" cy="${x.hn[1]}" r="14"/><text x="${x.hn[0]}" y="${x.hn[1]}">🏠</text>
+  <g id="hr${k}"><g class="flip"><text class="bob">🛵</text></g><text class="hname" y="-20">${esc(x.rd.name)}</text></g>`; }
+function hubRow(x, i) { const k = hubKey(x, i), u = me(), tel = (x.rd.phone || '').replace(/[^\d+]/g, '');
+  const sub = [x.rd.vehicle, ...(x.demo ? ['demo animation'] : ['order #' + x.o.id, (rest(x.o.restId) || {}).name])].filter(Boolean).map(esc).join(' · ');
+  return `<div class="card pad"><div class="top"><b>🛵 ${esc(x.rd.name)}</b><span class="st ${x.demo ? '' : cls(x.o.status)}" id="hs${k}"></span></div><small>${sub}</small>
+  <div class="pbar"><i id="hb${k}" style="width:0"></i></div><small id="he${k}"></small>
+  ${!x.demo && u.role === 'customer' && tel ? `<br><a href="tel:${esc(tel)}"><button class="ok sm">📞 Call ${esc(x.rd.phone)}</button></a>` : ''}</div>`; }
+function trkV() {
+  const u = me(); cancelAnimationFrame(hubRaf); hubSig = '';
+  const title = { admin: 'Fleet tracking', customer: 'Track my delivery', restaurant: 'Track my riders', rider: 'My deliveries' }[u.role];
+  let st = ''; for (let i = 0; i < XS.length - 1; i++) for (let j = 0; j < YS.length - 1; j++) st += `<rect class="${i === 2 && j === 1 ? 'park' : 'blk'}" x="${XS[i] + 12}" y="${YS[j] + 12}" width="${XS[i + 1] - XS[i] - 24}" height="${YS[j + 1] - YS[j] - 24}" rx="10"/>`;
+  YS.forEach(y => st += `<line class="rd" x1="0" y1="${y}" x2="600" y2="${y}"/><line class="rdl" x1="0" y1="${y}" x2="600" y2="${y}"/>`);
+  XS.forEach(x => st += `<line class="rd" x1="${x}" y1="0" x2="${x}" y2="340"/><line class="rdl" x1="${x}" y1="0" x2="${x}" y2="340"/>`);
+  $('app').innerHTML = `<h2>📡 ${title}</h2><div class="note" id="hmsg"></div><svg class="hmap" viewBox="0 0 600 340" role="img" aria-label="Animated delivery map">${st}<g id="hdyn"></g></svg><div id="hlist" style="margin-top:12px"></div>
+  <p><small>Animated view: rider movement is a simulation driven by the order status (🛵 rider · 🍽 restaurant · 🏠 customer), not real GPS.</small></p>`;
+  updateHub(); hubRaf = requestAnimationFrame(hubFrame);
+}
+function updateHub() {
+  if (view.n !== 'trk' || !$('hdyn')) return; const os = hubOrders();
+  hubCur = os.length ? os.map(o => hubEntry(o, user(o.riderId))) : hubDemo();
+  $('hmsg').className = 'note' + (os.length ? ' good' : ''); $('hmsg').textContent = os.length ? `${os.length} delivery partner${os.length > 1 ? 's' : ''} on the way.` : 'No active deliveries right now — showing a demo of riders arriving.';
+  const sig = hubCur.map((x, i) => hubKey(x, i) + (x.o ? x.o.status : '')).join();
+  if (sig !== hubSig) { hubSig = sig; $('hdyn').innerHTML = hubCur.map(hubSvg).join(''); $('hlist').innerHTML = hubCur.map(hubRow).join(''); }
+}
+function hubFrame() {
+  if (view.n !== 'trk') { hubRaf = 0; return; }
+  hubCur.forEach((x, i) => { const k = hubKey(x, i), g = $('hr' + k); if (!g) return; const s = hubState(x), p = hubPos(s.pts, s.f), q = hubPos(s.pts, Math.min(1, s.f + .01)), tot = x.demo ? hubLen(x.b) : hubLen(x.a) + hubLen(x.b);
+    g.setAttribute('transform', `translate(${p[0]},${p[1]})`); if (q[0] !== p[0]) g.firstChild.setAttribute('transform', `scale(${q[0] > p[0] ? -1 : 1},1)`);
+    const km_ = s.left * HUBKM; if ($('hs' + k)) { $('hs' + k).textContent = s.msg; $('hb' + k).style.width = Math.round((1 - s.left / tot) * 100) + '%'; $('he' + k).textContent = `${km_.toFixed(1)} km to go · ~${Math.max(1, Math.round(km_ / AVG_KMH * 60))} min (approx.)`; } });
+  hubRaf = requestAnimationFrame(hubFrame);
+}
+
+/* ====================== Restaurant dashboard ====================== */
+const canManage = rid => { const u = me(); return u && (u.role === 'admin' || (u.role === 'restaurant' && u.restId === rid)); };
+function orderCardR(o) { const c = user(o.custId), r = rest(o.restId), nxt = (FLOW.restaurant[o.status] || []);
+  return `<div class="card pad"><b>#${o.id}</b> <span class="st ${cls(o.status)}">${o.status}</span> <small>${fmt(o.created)}</small>
+  <p>${o.items.map(i => esc(i.name) + ' × ' + i.qty).join('<br>')}</p><small>Customer: ${esc(c ? c.name : '')} · Total ${money(o.total)}${o.riderId ? ' · Rider: ' + esc((user(o.riderId) || {}).name || '') : ''}</small><br>
+  ${o.status === 'Pending' ? `<button class="ok sm" onclick="act(${o.id},'Accepted')">Accept</button> <button class="warn sm" onclick="act(${o.id},'Rejected',1)">Reject</button>` : ''}
+  ${o.status === 'Accepted' ? `<button class="sm" onclick="act(${o.id},'Preparing')">Start preparing</button>` : ''}${o.status === 'Preparing' ? `<button class="sm" onclick="act(${o.id},'Ready for Pickup')">Mark ready for pickup</button>` : ''}</div>`; }
+function rdashV() {
+  const u = me(), r = u.restId && rest(u.restId); if (!r) { $('app').innerHTML = '<div class="note bad">No restaurant is linked to this account. Ask the admin.</div>'; return; }
+  const mine = db.orders.filter(o => o.restId === r.id), inc = mine.filter(o => o.status === 'Pending'), act_ = mine.filter(o => !FINAL.includes(o.status) && o.status !== 'Pending'), hist = mine.filter(o => FINAL.includes(o.status));
+  const T = (k, l) => `<button class="${rtab === k ? 'on' : ''}" onclick="rtab='${k}';render()">${l}</button>`;
+  $('app').innerHTML = `<h2>${r.emoji} ${esc(r.name)} — Restaurant dashboard</h2><div class="tabs">${T('incoming', `Incoming (${inc.length})`)}${T('active', `In progress (${act_.length})`)}${T('history', 'History')}${T('menu', 'Menu & settings')}</div>` +
+    (rtab === 'incoming' ? (inc.map(orderCardR).join('') || '<p>No new orders.</p>') : rtab === 'active' ? (act_.map(orderCardR).join('') || '<p>Nothing in progress.</p>') : rtab === 'history' ? (hist.map(orderCardR).join('') || '<p>No past orders.</p>') : menuEditor(r.id));
+}
+function menuEditor(rid) { const r = rest(rid), cats = [...new Set(r.items.map(i => i.cat))];
+  return `<div class="card pad"><b>Restaurant settings</b>
+  <div class="row"><span>Accepting orders</span><button class="sm ${r.open ? 'ok' : 'warn'}" onclick="setOpen(${rid},${!r.open})">${r.open ? 'Open (click to close)' : 'Closed (click to open)'}</button></div>
+  <div class="row"><span>Pickup location (lat, lng)<br><small>Shown to customers on the tracking map. Only real coordinates — set by standing at the restaurant or typing them.</small></span>
+  <span><input id="rlat" size="10" placeholder="lat" value="${r.lat ?? ''}"><input id="rlng" size="10" placeholder="lng" value="${r.lng ?? ''}"><button class="sm" onclick="saveCoords(${rid})">Save</button> <button class="sm ghost" onclick="coordsHere()">Use my location</button></span></div></div>
+  ${cats.map(c => `<div class="card pad"><b>${esc(c)}</b>${r.items.filter(i => i.cat === c).map(i => `<div class="row"><span><b class="${i.veg ? 'veg' : 'nv'}">●</b> ${esc(i.name)}</span><span>₹<input id="pr${i.id}" type="number" min="0" step="1" style="width:90px" value="${i.price}"><button class="sm" onclick="savePrice(${rid},${i.id})">Save</button> <button class="sm ${i.avail ? 'ok' : 'warn'}" onclick="setAvail(${rid},${i.id},${!i.avail})">${i.avail ? 'Available' : 'Unavailable'}</button></span></div>`).join('')}</div>`).join('')}
+  <div class="card pad"><b>Add item</b><br><input id="ni" placeholder="Name" maxlength="120"><input id="nc" placeholder="Category" maxlength="60" style="width:130px"><input id="np" type="number" min="1" placeholder="Price" style="width:90px"><label><input type="checkbox" id="nv" checked style="margin:0 4px"> Veg</label><button class="sm" onclick="addItem(${rid})">Add</button></div>`; }
+function mut(fn) { db = load(); fn(); save(); render(); }
+function setOpen(rid, v) { if (!canManage(rid)) return; mut(() => { (db.restOver[rid] = db.restOver[rid] || {}).open = !!v; }); }
+function setAvail(rid, id, v) { if (!canManage(rid) || !rest(rid).items.some(i => i.id === id)) return; mut(() => { (db.itemOver[id] = db.itemOver[id] || {}).avail = !!v; }); }
+function savePrice(rid, id) { const p = +$('pr' + id).value; if (!canManage(rid) || !rest(rid).items.some(i => i.id === id)) return; if (!(p >= 0 && p <= 100000)) return toast('Enter a valid price.', true); mut(() => { (db.itemOver[id] = db.itemOver[id] || {}).price = Math.round(p * 100) / 100; }); toast('Price saved'); }
+function addItem(rid) { if (!canManage(rid)) return; const n = $('ni').value.trim(), c = $('nc').value.trim() || 'Main', p = +$('np').value; if (n.length < 2 || !(p > 0 && p <= 100000)) return toast('Enter a name and a valid price.', true);
+  mut(() => { db.newItems.push({ id: db.seq.item++, rid, name: n, cat: c, price: p, veg: $('nv').checked ? 1 : 0 }); }); toast('Item added'); }
+function saveCoords(rid) { const la = +$('rlat').value, ln = +$('rlng').value; if (!canManage(rid) || $('rlat').value === '' || !(la >= -90 && la <= 90 && ln >= -180 && ln <= 180)) return toast('Enter valid latitude (-90..90) and longitude (-180..180).', true); mut(() => { Object.assign(db.restOver[rid] = db.restOver[rid] || {}, { lat: la, lng: ln }); }); toast('Location saved'); }
+function coordsHere() { if (!navigator.geolocation) return toast('Geolocation not supported.', true); if (window.isSecureContext === false) return toast('GPS needs HTTPS (or localhost).', true);
+  navigator.geolocation.getCurrentPosition(p => { $('rlat').value = p.coords.latitude.toFixed(6); $('rlng').value = p.coords.longitude.toFixed(6); toast('Position filled in — press Save.'); }, e => toast({ 1: 'Location permission denied.', 2: 'Location unavailable.', 3: 'Location timed out.' }[e.code] || e.message, true), { enableHighAccuracy: true, timeout: 20000 }); }
+
+/* ====================== Rider dashboard + REAL GPS ====================== */
+let gps = { denied: false, id: null, on: false, lat: null, lng: null, acc: null, t: null, msg: 'Location sharing is off.', lastW: 0 };
+const activeDeliveries = uid => db.orders.filter(o => o.riderId === uid && ACTIVE_DELIVERY.includes(o.status));
+function gpsStart() {
+  const u = me(); if (!u || u.role !== 'rider') return; db = load();
+  if (!navigator.geolocation) { gps.msg = 'This browser does not support geolocation.'; return gpsUI(); }
+  if (window.isSecureContext === false) { gps.msg = 'GPS needs a secure context: open this page over HTTPS (or on localhost). Browsers block location on plain http:// for remote devices.'; return gpsUI(); }
+  if (!activeDeliveries(u.id).length) { gps.msg = 'Accept a delivery first — location is only shared for an active delivery.'; return gpsUI(); }
+  if (gps.id != null) return; gps.msg = 'Requesting GPS permission… please tap “Allow”.'; gpsUI();
+  gps.id = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 }); gps.on = true; gpsUI();
+}
+function onPos(p) {
+  const u = me(); if (!u || u.role !== 'rider') return gpsStop(true); db = load();
+  if (!activeDeliveries(u.id).length) { gpsStop(); gps.msg = 'No active delivery — sharing stopped.'; return gpsUI(); }
+  const { latitude: lat, longitude: lng, accuracy: acc } = p.coords; if (!isFinite(lat) || !isFinite(lng)) return;
+  gps.lat = lat; gps.lng = lng; gps.acc = acc; gps.t = Date.now(); gps.msg = 'Sharing your live location with customers of your active deliveries.';
+  if (gps.t - gps.lastW >= 3000) { gps.lastW = gps.t; db = load(); db.locs[u.id] = { lat, lng, acc, t: gps.t }; save(); }
+  gpsUI();
+}
+function onErr(e) { gps.msg = { 1: 'Location permission denied. Allow location for this site in browser settings, then press Start again.', 2: 'Position unavailable. Turn on device location/GPS.', 3: 'Location request timed out — still trying. Move near a window or outdoors.' }[e.code] || ('GPS error: ' + e.message);
+  if (e.code === 1) { gps.denied = true; gpsStop(true); } gpsUI(); }
+function gpsStop(silent) { if (gps.id != null && navigator.geolocation) navigator.geolocation.clearWatch(gps.id); gps.id = null; gps.on = false; const u = me(); if (u) { db = load(); delete db.locs[u.id]; save(); } if (!silent) gps.msg = 'Location sharing stopped.'; gpsUI(); }
+function gpsUI() { const m = $('gpsMsg'); if (!m) return; m.textContent = gps.msg; $('gpsLive').textContent = gps.id != null ? '● LIVE' : '○ OFF'; $('gpsLive').style.color = gps.id != null ? '#24963f' : '#b00020';
+  $('gpsData').innerHTML = gps.t ? `Lat ${gps.lat.toFixed(6)}, Lng ${gps.lng.toFixed(6)} · accuracy ±${Math.round(gps.acc)} m · last update ${new Date(gps.t).toLocaleTimeString()}` : 'No reading yet.'; }
+window.addEventListener('offline', () => { gps.msg = 'You are offline — updates will resume when the connection returns.'; gpsUI(); });
+window.addEventListener('online', () => { if (gps.id != null) { gps.msg = 'Back online — sharing resumed.'; gpsUI(); } });
+function ridashV() {
+  const u = me(), avail = db.orders.filter(o => o.status === 'Ready for Pickup' && !o.riderId), mine = activeDeliveries(u.id), done = db.orders.filter(o => o.riderId === u.id && o.status === 'Delivered');
+  const T = (k, l) => `<button class="${ritab === k ? 'on' : ''}" onclick="ritab='${k}';render()">${l}</button>`;
+  const place = o => { const r = rest(o.restId); return `<small>🍽 Pickup: <b>${esc(r.name)}</b>, ${esc(r.addr)}${r.lat != null ? ` · <a target="_blank" rel="noopener" href="${osm(r.lat, r.lng)}">map</a>` : ''}<br>📍 Drop: ${esc(o.addr)}${o.lat != null ? ` · <a target="_blank" rel="noopener" href="${osm(o.lat, o.lng)}">map</a>` : ''}</small>`; };
+  const nextBtn = o => ({ 'Rider Assigned': 'Picked Up', 'Picked Up': 'Out for Delivery', 'Out for Delivery': 'Delivered' }[o.status]);
+  $('app').innerHTML = `<h2>🛵 Rider dashboard</h2><div class="card pad"><b>Your contact number</b> <small>(customers with your delivery can call this)</small><br><input id="rph" placeholder="+91 98300 12345" value="${esc(u.phone || '')}"><button class="sm" onclick="saveRiderPhone()">Save</button></div>
+  <div class="card pad"><b>Live GPS sharing <span id="gpsLive"></span></b><br><button class="ok" onclick="gps.denied=false;gpsStart()">Start location sharing</button> <button class="warn" onclick="gpsStop()">Stop</button>
+  <div class="note" id="gpsMsg"></div><small id="gpsData"></small><br><small>Requires your permission and HTTPS (localhost is fine). Only your assigned customers can see your location, and only during an active delivery.</small></div>
+  <div class="tabs">${T('avail', `Available (${avail.length})`)}${T('mine', `My deliveries (${mine.length})`)}${T('done', `Completed (${done.length})`)}</div>` +
+    (ritab === 'avail' ? avail.map(o => `<div class="card pad"><b>#${o.id}</b> <span class="st ${cls(o.status)}">${o.status}</span> <small>${money(o.total)}</small><br>${place(o)}<br><button class="ok sm" onclick="acceptDel(${o.id})">Accept delivery</button></div>`).join('') || '<p>No deliveries waiting.</p>'
+      : ritab === 'mine' ? mine.map(o => `<div class="card pad"><b>#${o.id}</b> <span class="st ${cls(o.status)}">${o.status}</span><br>${place(o)}<br><button class="sm" onclick="act(${o.id},'${nextBtn(o)}')">Mark: ${nextBtn(o)}</button></div>`).join('') || '<p>No active deliveries.</p>'
+        : done.map(o => `<div class="card pad"><b>#${o.id}</b> <span class="st Delivered">Delivered</span> <small>${fmt(o.updated)}</small><br>${place(o)}</div>`).join('') || '<p>No completed deliveries yet.</p>');
+  gpsUI();
+  if (mine.length && gps.id == null && !gps.denied) gpsStart();   // resume sharing automatically for an active delivery
+}
+function saveRiderPhone() { const u = me(); if (!u || u.role !== 'rider') return; const p = $('rph').value.trim(); if (!p || !vPhone(p)) return toast('Enter a valid phone number (8–15 digits, may start with +).', true);
+  mut(() => { user(u.id).phone = p; }); toast('Phone number saved'); }
+function acceptDel(oid) { const u = me(); db = load(); if (u && u.role === 'rider' && !user(u.id).phone) { toast('Add your phone number first (top of the page) so the customer can call you.', true); return; }
+  if (setStatus(oid, 'Rider Assigned').ok) { toast('Delivery accepted — location sharing is starting for the customer.'); ritab = 'mine'; gps.denied = false; gpsStart(); render(); } else render(); }
+
+/* ====================== Admin dashboard ====================== */
+function toggleUser(id) { const u = me(); db = load(); const t = user(id); if (!u || u.role !== 'admin' || !t) return; if (t.id === u.id) return toast('You cannot deactivate your own account.', true); t.active = !t.active; save(); render(); }
+function userTable(role) { const us = db.users.filter(u => u.role === role);
+  return `<div class="card pad scroll"><table><tr><th>Name</th><th>Email</th><th>${role === 'restaurant' ? 'Restaurant' : 'Phone/Vehicle'}</th><th>Joined</th><th>Status</th><th></th></tr>${us.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${role === 'restaurant' ? esc((rest(u.restId) || {}).name || '—') : esc(u.vehicle || u.phone || '—')}</td><td>${new Date(u.created).toLocaleDateString()}</td><td>${u.active ? 'Active' : 'Deactivated'}</td><td><button class="sm ${u.active ? 'warn' : 'ok'}" onclick="toggleUser(${u.id})">${u.active ? 'Deactivate' : 'Activate'}</button></td></tr>`).join('') || '<tr><td colspan=6>None</td></tr>'}</table></div>`; }
+async function adminCreate(role) { const u = me(); if (!u || u.role !== 'admin') return; busy(true);
+  try { const r = await makeUser({ name: $('an').value, email: $('ae').value, phone: role === 'rider' ? $('aph').value : '', password: $('ap').value, role, restId: role === 'restaurant' ? +$('ar').value : null, vehicle: role === 'rider' ? $('av').value : '' });
+    if (r.err) return toast(r.err, true); toast(role + ' account created'); render(); } finally { busy(false); } }
+function adashV() {
+  const T = (k, l) => `<button class="${atab === k ? 'on' : ''}" onclick="atab='${k}';render()">${l}</button>`, all = rests();
+  const cnt = s => db.orders.filter(o => o.status === s).length, rev = db.orders.filter(o => o.status === 'Delivered').reduce((s, o) => s + o.total, 0);
+  let body = '';
+  if (atab === 'overview') body = `<div class="stats"><div class="stat"><b>${db.users.filter(u => u.role === 'customer').length}</b>Customers</div><div class="stat"><b>${all.length}</b>Restaurants</div><div class="stat"><b>${db.users.filter(u => u.role === 'rider').length}</b>Riders</div><div class="stat"><b>${db.orders.length}</b>Orders</div><div class="stat"><b>${money(rev)}</b>Delivered revenue</div></div>
+    <div class="card pad"><b>Orders by status</b>${['Pending', 'Accepted', 'Preparing', 'Ready for Pickup', 'Rider Assigned', 'Picked Up', 'Out for Delivery', 'Delivered', 'Cancelled', 'Rejected'].map(s => `<div class="row"><span class="st ${cls(s)}">${s}</span><b>${cnt(s)}</b></div>`).join('')}</div>`;
+  else if (atab === 'orders') { const os = db.orders.filter(o => !aOrdF || o.status === aOrdF);
+    body = `<select onchange="aOrdF=this.value;render()"><option value="">All statuses</option>${['Pending', 'Accepted', 'Preparing', 'Ready for Pickup', 'Rider Assigned', 'Picked Up', 'Out for Delivery', 'Delivered', 'Cancelled', 'Rejected'].map(s => `<option ${aOrdF === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+    <div class="card pad scroll"><table><tr><th>#</th><th>Restaurant</th><th>Customer</th><th>Rider</th><th>Total</th><th>Status</th><th></th></tr>${os.map(o => `<tr><td>${o.id}</td><td>${esc((rest(o.restId) || {}).name)}</td><td>${esc((user(o.custId) || {}).name)}</td><td>${esc((user(o.riderId) || {}).name || '—')}</td><td>${money(o.total)}</td><td><span class="st ${cls(o.status)}">${o.status}</span></td><td>${FINAL.includes(o.status) ? '' : `<button class="sm warn" onclick="if(confirm('Cancel order #${o.id}?'))act(${o.id},'Cancelled')">Cancel</button>`}</td></tr>`).join('') || '<tr><td colspan=7>No orders</td></tr>'}</table></div>`; }
+  else if (atab === 'customers') body = userTable('customer');
+  else if (atab === 'riders') body = `<div class="card pad"><b>Create rider account</b><br><input id="an" placeholder="Name"><input id="ae" placeholder="Email"><input id="ap" type="password" placeholder="Temp password"><input id="aph" placeholder="Phone (e.g. +91 98300 12345)"><input id="av" placeholder="Vehicle"><button class="sm" onclick="adminCreate('rider')">Create</button></div>` + userTable('rider');
+  else if (atab === 'restaurants') body = `<div class="card pad"><b>Create restaurant login</b><br><select id="ar">${all.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select><input id="an" placeholder="Owner name"><input id="ae" placeholder="Email"><input id="ap" type="password" placeholder="Temp password"><button class="sm" onclick="adminCreate('restaurant')">Create</button></div>` + userTable('restaurant') +
+    `<div class="card pad"><b>Add restaurant</b><br><input id="rn" placeholder="Name" maxlength="120"><input id="rc" placeholder="Cuisine" maxlength="60"><input id="re" placeholder="Emoji" size="3" maxlength="4"><input id="ra" placeholder="Area" maxlength="100"><input id="rm" type="number" placeholder="Minutes" style="width:90px"><button class="sm" onclick="addRest()">Add</button></div>
+    <div class="card pad scroll"><table><tr><th>Restaurant</th><th>Area</th><th>Open</th><th>Listed</th><th></th></tr>${all.map(r => `<tr><td>${r.emoji} ${esc(r.name)}</td><td>${esc(r.addr)}</td><td>${r.open ? 'Yes' : 'No'}</td><td>${r.active ? 'Yes' : 'Hidden'}</td><td><button class="sm ${r.active ? 'warn' : 'ok'}" onclick="rActive(${r.id},${!r.active})">${r.active ? 'Deactivate' : 'Activate'}</button> <button class="sm ghost" onclick="atab='menu';aRest=${r.id};render()">Menu</button></td></tr>`).join('')}</table></div>`;
+  else if (atab === 'menu') body = `<button class="ghost" onclick="atab='restaurants';render()">← Restaurants</button><h3>${esc((rest(aRest) || {}).name)} — menu</h3>${menuEditor(aRest)}`;
+  $('app').innerHTML = `<h2>🛠 Admin dashboard</h2><div class="tabs">${T('overview', 'Overview')}${T('orders', 'Orders')}${T('customers', 'Customers')}${T('restaurants', 'Restaurants')}${T('riders', 'Riders')}</div>` + body;
+}
+let aRest = 1;
+function rActive(id, v) { const u = me(); if (!u || u.role !== 'admin') return; mut(() => { (db.restOver[id] = db.restOver[id] || {}).active = !!v; }); }
+function addRest() { const u = me(); if (!u || u.role !== 'admin') return; const n = $('rn').value.trim(), c = $('rc').value.trim(), a = $('ra').value.trim(), m = +$('rm').value || 30; if (n.length < 2 || !c || !a) return toast('Name, cuisine and area are required.', true);
+  mut(() => { db.newRests.push({ id: db.seq.rest++, name: n, cuisine: c, emoji: $('re').value.trim() || '🍽', time: Math.min(120, Math.max(5, m)), addr: a, items: [] }); }); toast('Restaurant added — add menu items and a restaurant login.'); }
+
+/* ====================== Live updates between tabs / devices-in-one-browser ====================== */
+function liveTick(force) {
+  let raw = null; try { raw = localStorage.getItem(DBK); } catch { }
+  const changed = raw !== lastRaw; if (changed) { lastRaw = raw; db = load(); }
+  if (view.n === 'track') return updateTrack();
+  if (view.n === 'trk') return updateHub();
+  if (!changed && !force) return;
+  const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+  if (['myorders', 'order', 'rdash', 'ridash', 'adash'].includes(view.n) && !(view.n === 'rdash' && rtab === 'menu') && !(view.n === 'adash' && atab === 'menu')) render();
+}
+window.addEventListener('storage', e => { if (e.key === DBK) liveTick(true); });
+setInterval(() => liveTick(false), 3000);
+if (typeof navigator !== 'undefined' && window.addEventListener) window.addEventListener('beforeunload', () => { if (gps.id != null) { try { db = load(); const u = me(); if (u) { delete db.locs[u.id]; save(); } } catch { } } });
+
+seed().then(() => { db = load(); try { lastRaw = localStorage.getItem(DBK); } catch { } render(); });
+</script></body></html>
